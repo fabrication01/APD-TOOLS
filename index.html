@@ -540,7 +540,8 @@
         border-radius: 15px;
         flex-direction: column;
         gap: 4px;
-        font-size: 10.5px;
+        font-size: 10px;
+        line-height: 1.2;
         box-shadow: none;
         border-color: transparent;
         background: transparent;
@@ -1495,7 +1496,7 @@
         </button>
       </header>
 
-      <!-- Navigation Menu (Profil diganti tombol kembali ke SAKU FABRIKASI) -->
+      <!-- Navigation Menu -->
       <nav class="nav-bar" id="mainNavBar">
         <button type="button" class="nav-item active" data-tab="ambil" onclick="switchTab('ambil')">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -1510,7 +1511,7 @@
             <circle cx="12" cy="12" r="10"></circle>
             <polyline points="12 6 12 12 16 14"></polyline>
           </svg>
-          <span>Cek History</span>
+          <span>Cek History APD/ Tools</span>
         </button>
 
         <button type="button" class="nav-item admin-only hidden" data-tab="admin" onclick="switchTab('admin')">
@@ -1520,7 +1521,7 @@
             <rect x="14" y="14" width="7" height="7"></rect>
             <rect x="3" y="14" width="7" height="7"></rect>
           </svg>
-          <span>Administrator</span>
+          <span>Administrator APD/ Tools</span>
         </button>
 
         <button type="button" class="nav-item" onclick="goToSakuPortal(false)" title="Kembali ke Portal SAKU FABRIKASI">
@@ -2225,7 +2226,7 @@
       ensureSwalFallback();
       Swal.fire({
         title: 'Konfirmasi Logout',
-        text: 'Sesi login Anda di seluruh aplikasi SAKU FABRIKASI (SAKU, APD & Tools, Weldcare, IKK-SOP) akan diakhiri.',
+        text: 'Sesi login Anda di seluruh aplikasi SAKU FABRIKASI akan diakhiri.',
         icon: 'question',
         showCancelButton: true,
         confirmButtonText: 'Ya, Keluar',
@@ -2700,6 +2701,47 @@
 
     let isSubmittingPengambilan = false;
 
+    function buildSubmitDetailHtml_(snapshot, fallbackMessage) {
+      const apdList = (snapshot && Array.isArray(snapshot.apdItems)) ? snapshot.apdItems : [];
+      const toolList = (snapshot && Array.isArray(snapshot.toolItems)) ? snapshot.toolItems : [];
+      const photoCount = (snapshot && snapshot.photoCount) ? snapshot.photoCount : 0;
+
+      if (apdList.length === 0 && toolList.length === 0) {
+        return escapeHtml(fallbackMessage || '-');
+      }
+
+      let totalQty = 0;
+      let html = '<div style="margin-top:4px; max-height:190px; overflow-y:auto; padding-right:4px;">';
+
+      if (apdList.length > 0) {
+        html += '<div style="font-size:11.5px; font-weight:800; color:var(--danger-solid); margin-top:4px; letter-spacing:0.3px;">APD:</div>';
+        html += '<ul style="margin:2px 0 6px 18px; padding:0; line-height:1.55;">';
+        apdList.forEach(function (it) {
+          const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+          totalQty += qty;
+          const unit = getItemUnit(it.deskripsi, it.code);
+          html += '<li>' + escapeHtml(it.deskripsi) + ' &mdash; <strong>' + qty + ' ' + unit + '</strong></li>';
+        });
+        html += '</ul>';
+      }
+
+      if (toolList.length > 0) {
+        html += '<div style="font-size:11.5px; font-weight:800; color:var(--warn-solid); margin-top:4px; letter-spacing:0.3px;">Tools:</div>';
+        html += '<ul style="margin:2px 0 6px 18px; padding:0; line-height:1.55;">';
+        toolList.forEach(function (it) {
+          const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+          totalQty += qty;
+          const unit = getItemUnit(it.deskripsi, it.code);
+          html += '<li>' + escapeHtml(it.deskripsi) + ' &mdash; <strong>' + qty + ' ' + unit + '</strong></li>';
+        });
+        html += '</ul>';
+      }
+
+      html += '<div style="font-size:12px; opacity:0.8; margin-top:4px;">(Total: <strong>' + totalQty + '</strong> item, <strong>' + photoCount + '</strong> foto)</div>';
+      html += '</div>';
+      return html;
+    }
+
     function executeSubmitPengambilan() {
       if (!pendingPayload || isSubmittingPengambilan) return;
       const btn = document.getElementById('btnConfirmSubmit');
@@ -2719,6 +2761,12 @@
         });
         return;
       }
+
+      const submittedSnapshot = {
+        apdItems: (pendingPayload.apdItems || []).slice(),
+        toolItems: (pendingPayload.toolItems || []).slice(),
+        photoCount: (pendingPayload.photos || []).length
+      };
 
       isSubmittingPengambilan = true;
       if (btn) btn.disabled = true;
@@ -2772,6 +2820,8 @@
 
             const submitNama = (currentUser && currentUser.nama) ? currentUser.nama : '-';
             const submitNik = (currentUser && currentUser.nik) ? currentUser.nik : '-';
+            const detailKeteranganHtml = buildSubmitDetailHtml_(submittedSnapshot, res.message);
+
             Swal.fire({
               icon: 'success',
               title: 'Submit Berhasil!',
@@ -2781,11 +2831,11 @@
                   'Terima kasih, <strong>' + escapeHtml(submitNama) + '</strong>.<br>' +
                   'Data pengambilan APD &amp; Tools Anda telah tercatat.' +
                 '</div>' +
-                '<div style="text-align:left; padding:12px 14px; border-radius:14px; background:rgba(37,99,235,0.08); border:1px solid rgba(37,99,235,0.22); font-size:13px; line-height:1.7;">' +
+                '<div style="text-align:left; padding:12px 14px; border-radius:14px; background:rgba(37,99,235,0.08); border:1px solid rgba(37,99,235,0.22); font-size:13px; line-height:1.65;">' +
                   '<div><span style="opacity:0.75;">Nama:</span> <strong>' + escapeHtml(submitNama) + '</strong></div>' +
                   '<div><span style="opacity:0.75;">NIK:</span> <strong>' + escapeHtml(submitNik) + '</strong></div>' +
-                  '<div><span style="opacity:0.75;">Keterangan:</span> ' + escapeHtml(res.message || '-') + '</div>' +
-                  '<div><span style="opacity:0.75;">Waktu:</span> <strong>' + escapeHtml(res.timestamp || '-') + '</strong></div>' +
+                  '<div style="margin-top:4px;"><span style="opacity:0.75;">Keterangan:</span>' + detailKeteranganHtml + '</div>' +
+                  '<div style="margin-top:6px; padding-top:6px; border-top:1px dashed rgba(148,163,184,0.35);"><span style="opacity:0.75;">Waktu:</span> <strong>' + escapeHtml(res.timestamp || '-') + '</strong></div>' +
                 '</div>' +
                 '<div style="font-size:11.5px; opacity:0.75; margin-top:10px;">' +
                   'Silakan screenshot tampilan ini sebagai bukti submit.' +
