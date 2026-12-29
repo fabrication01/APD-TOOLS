@@ -7,6 +7,15 @@
   <link rel="icon" type="image/jpeg" href="https://fabrication01.github.io/SakuFabrikasi/logo.jpeg">
   <link rel="shortcut icon" type="image/jpeg" href="https://fabrication01.github.io/SakuFabrikasi/logo.jpeg">
   <link rel="apple-touch-icon" href="https://fabrication01.github.io/SakuFabrikasi/logo.jpeg">
+  <!-- Terapkan Tema Instan Sebelum Render (Anti Kedip Saat Pindah dari SAKU) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('saku_theme') || localStorage.getItem('apd_theme') || localStorage.getItem('apd_fab_theme_v1') || 'light';
+        document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -301,7 +310,7 @@
     }
 
     /* =====================================================================
-     * SSO GATE / LOADING VIEW (MENGGANTIKAN LOGIN TERPISAH)
+     * SSO GATE (TERSEMBUNYI DEFAULT — HANYA MUNCUL JIKA AKSES BELUM TERDAFTAR)
      * ===================================================================== */
     #ssoGateView {
       position: relative;
@@ -342,18 +351,6 @@
       transform: scale(1.16);
       display: block;
     }
-    .sso-spinner {
-      width: 34px;
-      height: 34px;
-      margin: 16px auto 6px;
-      border-radius: 50%;
-      border: 3.5px solid var(--accent-soft);
-      border-top-color: var(--accent-solid);
-      animation: ssoSpin 0.8s linear infinite;
-    }
-    @keyframes ssoSpin {
-      to { transform: rotate(360deg); }
-    }
 
     /* =====================================================================
      * MAIN APP LAYOUT
@@ -391,7 +388,6 @@
       gap: 12px;
       min-width: 0;
     }
-    /* Logo Tunggal 3D Tanpa Double Frame */
     .brand-mini-logo {
       width: 44px;
       height: 44px;
@@ -994,6 +990,19 @@
 
     .empty-state { text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 13.5px; font-weight: 600; }
 
+    .inline-spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2.5px solid var(--accent-soft);
+      border-top-color: var(--accent-solid);
+      animation: inlineSpin 0.75s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes inlineSpin { to { transform: rotate(360deg); } }
+
     .photo-link-chip {
       display: inline-flex;
       align-items: center;
@@ -1449,25 +1458,24 @@
   </button>
 
   <!-- ===================================================================
-       1. SSO GATE / LOADING VIEW (AUTO-REDIRECT KE SAKU FABRIKASI)
+       1. SSO GATE FALLBACK (TERSEMBUNYI DEFAULT — TIDAK ADA LOADING AWAL)
        =================================================================== -->
-  <section id="ssoGateView">
+  <section id="ssoGateView" class="hidden">
     <div class="sso-gate-card">
       <div class="sso-logo-single">
         <img src="https://fabrication01.github.io/SakuFabrikasi/logo.jpeg" alt="SAKU FABRIKASI" onerror="this.style.display='none'">
       </div>
       <p style="font-size:11.5px; font-weight:800; color:var(--accent-solid); letter-spacing:1.4px; margin-bottom:6px; text-transform:uppercase;">SAKU FABRIKASI • SSO</p>
-      <h1 id="ssoGateTitle" style="font-size:19px; font-weight:800; margin-bottom:6px;">Memeriksa Sesi Login...</h1>
-      <p id="ssoGateSub" style="font-size:13px; color:var(--text-muted); line-height:1.5;">Menghubungkan akun Anda ke modul Pengambilan APD &amp; Tools.</p>
-      <div id="ssoGateSpinner" class="sso-spinner"></div>
-      <div id="ssoGateActions" class="hidden" style="margin-top:18px; display:flex; flex-direction:column; gap:10px;">
+      <h1 id="ssoGateTitle" style="font-size:19px; font-weight:800; margin-bottom:6px;">Akses Diperlukan</h1>
+      <p id="ssoGateSub" style="font-size:13px; color:var(--text-muted); line-height:1.5;">Silakan masuk melalui portal SAKU FABRIKASI terlebih dahulu.</p>
+      <div id="ssoGateActions" style="margin-top:18px; display:flex; flex-direction:column; gap:10px;">
         <button type="button" class="btn-primary-3d" onclick="goToSakuPortal(true)">Masuk via SAKU FABRIKASI</button>
       </div>
     </div>
   </section>
 
   <!-- ===================================================================
-       2. MAIN APP VIEW (SPA)
+       2. MAIN APP VIEW (SPA — LANGSUNG TERBUKA INSTAN)
        =================================================================== -->
   <section id="appView" class="hidden">
     <div class="app-container">
@@ -1479,7 +1487,7 @@
             <img src="https://fabrication01.github.io/SakuFabrikasi/logo.jpeg" alt="SAKU FABRIKASI" onerror="this.style.display='none'">
           </div>
           <div class="brand-text">
-            <h1 id="headerUserName">Memuat akun...</h1>
+            <h1 id="headerUserName">-</h1>
             <div class="brand-meta-row">
               <p id="headerUserInfo">-</p>
               <span id="headerRoleBadge" class="role-badge">USER</span>
@@ -1853,12 +1861,14 @@
      * ===================================================================== */
     const STORAGE_THEME_KEY = 'apd_fab_theme_v1';
     const STORAGE_SSO_SNAP_KEY = 'apd_fab_sso_snap_v1';
+    const STORAGE_MASTER_CACHE_KEY = 'apd_fab_master_cache_v1';
     const STORAGE_UI_STATE_KEY = 'apd_fab_ui_state_v1';
     const STORAGE_DATA_CACHE_KEY = 'apd_fab_data_cache_v1';
 
     let currentAuth = null;
     let currentUser = null;
     let masterData = { apdList: [], toolList: [], petugasList: [] };
+    let isMasterSyncing = false;
 
     let activeTabName = 'ambil';
     let isItemsExpanded = false;
@@ -1924,6 +1934,46 @@
         savedAt: Date.now()
       });
       safeSet(sessionStorage, STORAGE_SSO_SNAP_KEY, payload);
+      safeSet(localStorage, STORAGE_SSO_SNAP_KEY, payload);
+
+      if (master && ((master.apdList && master.apdList.length) || (master.toolList && master.toolList.length) || (master.petugasList && master.petugasList.length))) {
+        safeSet(localStorage, STORAGE_MASTER_CACHE_KEY, JSON.stringify({
+          master: master,
+          savedAt: Date.now()
+        }));
+      }
+    }
+
+    function readCachedMasterData() {
+      const raw = safeGet(localStorage, STORAGE_MASTER_CACHE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.master) return parsed.master;
+        } catch (e) {}
+      }
+      const snapRaw = safeGet(sessionStorage, STORAGE_SSO_SNAP_KEY) || safeGet(localStorage, STORAGE_SSO_SNAP_KEY);
+      if (snapRaw) {
+        try {
+          const snap = JSON.parse(snapRaw);
+          if (snap && snap.master) return snap.master;
+        } catch (e) {}
+      }
+      return { apdList: [], toolList: [], petugasList: [] };
+    }
+
+    function readCachedUserByNik(targetNik) {
+      const normTarget = String(targetNik || '').trim().toUpperCase();
+      if (!normTarget) return null;
+      const snapRaw = safeGet(sessionStorage, STORAGE_SSO_SNAP_KEY) || safeGet(localStorage, STORAGE_SSO_SNAP_KEY);
+      if (!snapRaw) return null;
+      try {
+        const snap = JSON.parse(snapRaw);
+        if (snap && snap.user && String(snap.user.nik || '').trim().toUpperCase() === normTarget) {
+          return snap.user;
+        }
+      } catch (e) {}
+      return null;
     }
 
     function clearAllSessionStorage() {
@@ -1932,6 +1982,7 @@
         'weldcare_user',
         'weldcare_active_page',
         'weldcare_active_nav',
+        'saku_nav_state_v1',
         STORAGE_SSO_SNAP_KEY,
         STORAGE_UI_STATE_KEY,
         STORAGE_DATA_CACHE_KEY,
@@ -1994,7 +2045,7 @@
     }
 
     /* =====================================================================
-     * INIT, THEME & SSO AUTHENTICATION
+     * INIT, THEME & INSTANT NON-BLOCKING SSO AUTHENTICATION
      * ===================================================================== */
     document.addEventListener('DOMContentLoaded', function () {
       ensureSwalFallback();
@@ -2068,7 +2119,6 @@
       document.getElementById('ssoGateView').classList.remove('hidden');
       document.getElementById('ssoGateTitle').textContent = title;
       document.getElementById('ssoGateSub').textContent = message;
-      document.getElementById('ssoGateSpinner').classList.add('hidden');
       const actions = document.getElementById('ssoGateActions');
       actions.classList.remove('hidden');
       actions.innerHTML =
@@ -2081,51 +2131,64 @@
     function initSsoSession() {
       const sakuUser = readSakuSsoUser();
       if (!sakuUser || !sakuUser.nik) {
-        document.getElementById('ssoGateTitle').textContent = 'Login Diperlukan';
-        document.getElementById('ssoGateSub').textContent = 'Mengarahkan Anda ke halaman login SAKU FABRIKASI...';
-        document.getElementById('ssoGateActions').classList.remove('hidden');
-        setTimeout(function () {
+        Swal.fire({
+          icon: 'info',
+          title: 'Login Diperlukan',
+          html: 'Akses <b>APD &amp; Tools</b> terhubung dengan akun terpusat.<br>Silakan masuk melalui <b>SAKU FABRIKASI</b> terlebih dahulu.',
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          confirmButtonText: 'Masuk via SAKU FABRIKASI'
+        }).then(function () {
           goToSakuPortal(true);
-        }, 700);
+        });
         return;
       }
 
-      // Cek apakah ada snapshot master data di tab ini agar tampilan langsung instan
-      let hasInstantRender = false;
-      const snapRaw = safeGet(sessionStorage, STORAGE_SSO_SNAP_KEY);
-      if (snapRaw) {
-        try {
-          const snap = JSON.parse(snapRaw);
-          if (snap && snap.user && String(snap.user.nik).toUpperCase() === String(sakuUser.nik).toUpperCase() && snap.master) {
-            restoreDataCacheFromStorage(snap.user.nik);
-            enterApp(snap.user, { nik: snap.user.nik, sso: true }, snap.master, readUiState());
-            hasInstantRender = true;
-          }
-        } catch (e) {}
-      }
+      // 1. BUKA APLIKASI SECARA INSTAN (TANPA LAYAR LOADING AWAL)
+      const cachedUser = readCachedUserByNik(sakuUser.nik);
+      const instantUser = {
+        nik: String((cachedUser && cachedUser.nik) || sakuUser.nik).trim(),
+        nama: String((cachedUser && cachedUser.nama) || sakuUser.nama || '-').trim(),
+        jabatan: String((cachedUser && cachedUser.jabatan) || sakuUser.jabatan || '-').trim(),
+        company: String((cachedUser && cachedUser.company) || sakuUser.company || sakuUser.perusahaan || 'PT. PUTRA PERKASA ABADI').trim(),
+        rules: String((cachedUser && cachedUser.rules) || sakuUser.rules || sakuUser.role || 'USER').toUpperCase().replace(/\s+/g, ' ').trim()
+      };
+      const instantAuth = { nik: instantUser.nik, sso: true };
+      const cachedMaster = readCachedMasterData();
+      const pendingRestore = readUiState();
 
-      // Verifikasi & muat data terbaru dari server Apps Script menggunakan NIK SSO
+      isMasterSyncing = true;
+      restoreDataCacheFromStorage(instantUser.nik);
+      enterApp(instantUser, instantAuth, cachedMaster, pendingRestore);
+
+      // 2. SINKRONISASI SILENT DI LATAR BELAKANG DENGAN GOOGLE APPS SCRIPT
       google.script.run
         .withSuccessHandler(function (res) {
+          isMasterSyncing = false;
           if (res && res.success && res.user) {
             const mergedUser = {
               nik: res.user.nik || sakuUser.nik,
               nama: res.user.nama || sakuUser.nama,
               jabatan: res.user.jabatan || sakuUser.jabatan || '-',
               company: res.user.company || sakuUser.company || 'PT. PUTRA PERKASA ABADI',
-              rules: (res.user.rules || sakuUser.rules || 'USER').toUpperCase().replace(/\s+/g, ' ')
+              rules: String(res.user.rules || sakuUser.rules || 'USER').toUpperCase().replace(/\s+/g, ' ').trim()
             };
             const authObj = { nik: mergedUser.nik, sso: true };
-            saveSsoSnapshot(mergedUser, authObj, res.master || { apdList: [], toolList: [], petugasList: [] });
+            const freshMaster = res.master || masterData;
 
-            if (!hasInstantRender) {
-              restoreDataCacheFromStorage(mergedUser.nik);
-              enterApp(mergedUser, authObj, res.master, readUiState());
-            } else {
-              currentUser = mergedUser;
-              currentAuth = authObj;
-              masterData = res.master || masterData;
-              renderMasterFormControls();
+            currentUser = mergedUser;
+            currentAuth = authObj;
+            masterData = freshMaster;
+            saveSsoSnapshot(mergedUser, authObj, freshMaster);
+
+            applyUserRoleUi(mergedUser);
+            renderMasterFormControls(true);
+
+            // Jika sebelumnya tab admin tertunda karena role belum tersinkron, aktifkan sekarang
+            if (mergedUser.rules === 'ADMINISTRATOR' && pendingRestore && pendingRestore.activeTab === 'admin' && activeTabName !== 'admin') {
+              switchTab('admin', true);
+            } else if (mergedUser.rules !== 'ADMINISTRATOR' && activeTabName === 'admin') {
+              switchTab('ambil', true);
             }
           } else {
             showSsoGateError(
@@ -2136,22 +2199,17 @@
           }
         })
         .withFailureHandler(function (err) {
-          if (!hasInstantRender) {
-            showSsoGateError(
-              'Gagal Terhubung ke Server',
-              (err && err.message) ? err.message : 'Koneksi ke Google Apps Script bermasalah.',
-              true
-            );
+          isMasterSyncing = false;
+          const hasMaster = (masterData.apdList && masterData.apdList.length > 0) || (masterData.toolList && masterData.toolList.length > 0);
+          if (!hasMaster) {
+            renderMasterFormControls(true);
           }
+          console.warn('Silent SSO sync warning:', err && err.message ? err.message : err);
         })
         .ssoLogin(sakuUser.nik);
     }
 
-    function enterApp(user, authObj, master, restoreState) {
-      currentUser = user;
-      currentAuth = authObj;
-      masterData = master || { apdList: [], toolList: [], petugasList: [] };
-
+    function applyUserRoleUi(user) {
       const userRole = String(user.rules || 'USER').toUpperCase().replace(/\s+/g, ' ');
       const isAdmin = userRole === 'ADMINISTRATOR';
       const canViewAllHistory = ['ADMINISTRATOR', 'TOOL KEEPER', 'SUPERVISOR'].indexOf(userRole) !== -1;
@@ -2167,12 +2225,6 @@
       document.querySelectorAll('.admin-only').forEach(function (el) {
         el.classList.toggle('hidden', !isAdmin);
       });
-
-      renderMasterFormControls();
-      setItemsExpanded(false);
-
-      document.getElementById('ssoGateView').classList.add('hidden');
-      document.getElementById('appView').classList.remove('hidden');
 
       const histToolbar = document.getElementById('historySearchToolbar');
       const histSub = document.getElementById('historySubtitle');
@@ -2191,6 +2243,28 @@
           company: user.company
         };
       }
+
+      const appContainer = document.querySelector('.app-container');
+      if (appContainer) {
+        appContainer.classList.toggle('pc-wide-mode', isAdmin && (activeTabName === 'admin' || activeTabName === 'history'));
+      }
+    }
+
+    function enterApp(user, authObj, master, restoreState) {
+      currentUser = user;
+      currentAuth = authObj;
+      masterData = master || { apdList: [], toolList: [], petugasList: [] };
+
+      const userRole = String(user.rules || 'USER').toUpperCase().replace(/\s+/g, ' ');
+      const isAdmin = userRole === 'ADMINISTRATOR';
+      const canViewAllHistory = ['ADMINISTRATOR', 'TOOL KEEPER', 'SUPERVISOR'].indexOf(userRole) !== -1;
+
+      applyUserRoleUi(user);
+      renderMasterFormControls(false);
+      setItemsExpanded(false);
+
+      document.getElementById('ssoGateView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
 
       let targetTab = 'ambil';
       if (restoreState && restoreState.activeTab) {
@@ -2337,13 +2411,35 @@
       }
     }
 
-    function renderMasterFormControls() {
-      renderItemGrid('apdItemGrid', masterData.apdList, 'apd');
-      renderItemGrid('toolItemGrid', masterData.toolList, 'tool');
+    function captureCheckedItemsMap_(prefix) {
+      const map = {};
+      document.querySelectorAll('#' + (prefix === 'apd' ? 'apdItemGrid' : 'toolItemGrid') + ' .item-check:checked').forEach(function (chk) {
+        const idx = chk.getAttribute('data-idx');
+        const card = document.getElementById(prefix + '_card_' + idx);
+        const nameEl = card ? card.querySelector('.item-name') : null;
+        const qtyEl = document.getElementById(prefix + '_qty_' + idx);
+        if (nameEl) {
+          map[nameEl.textContent.trim().toUpperCase()] = Math.max(1, parseInt(qtyEl && qtyEl.value, 10) || 1);
+        }
+      });
+      return map;
+    }
+
+    function renderMasterFormControls(preserveSelections) {
+      const prevApd = preserveSelections ? captureCheckedItemsMap_('apd') : {};
+      const prevTool = preserveSelections ? captureCheckedItemsMap_('tool') : {};
+
+      renderItemGrid('apdItemGrid', masterData.apdList, 'apd', prevApd);
+      renderItemGrid('toolItemGrid', masterData.toolList, 'tool', prevTool);
 
       const curVal = (document.getElementById('diserahkanOlehSelect').value || '').trim();
-      const stillExists = masterData.petugasList.some(function (p) { return p.nama === curVal; });
-      setSelectedPetugas(stillExists ? curVal : '');
+      const petugasList = masterData.petugasList || [];
+      if (curVal) {
+        const stillExists = petugasList.length === 0 || petugasList.some(function (p) { return p.nama === curVal; });
+        setSelectedPetugas(stillExists ? curVal : '');
+      } else {
+        setSelectedPetugas('');
+      }
       updateSelectedBadge();
     }
 
@@ -2362,11 +2458,19 @@
       ensureSwalFallback();
       const list = masterData.petugasList || [];
       if (list.length === 0) {
-        Swal.fire({
-          icon: 'warning',
-          title: 'Daftar Petugas Kosong',
-          text: 'Belum ada data petugas pada sheet APD/ Tools Diserahkan Oleh.'
-        });
+        if (isMasterSyncing) {
+          Swal.fire({
+            icon: 'info',
+            title: 'Menyinkronkan Daftar Petugas',
+            text: 'Daftar petugas sedang dimuat di latar belakang. Silakan coba ketuk lagi dalam beberapa detik.'
+          });
+        } else {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Daftar Petugas Kosong',
+            text: 'Belum ada data petugas pada sheet APD/ Tools Diserahkan Oleh.'
+          });
+        }
         return;
       }
 
@@ -2398,13 +2502,18 @@
       Swal.close();
     }
 
-    function renderItemGrid(containerId, list, prefix) {
+    function renderItemGrid(containerId, list, prefix, savedMap) {
       const container = document.getElementById(containerId);
       if (!list || list.length === 0) {
-        container.innerHTML = '<div class="empty-state">Daftar item kosong pada sheet APD &amp; Tools.</div>';
+        if (isMasterSyncing) {
+          container.innerHTML = '<div class="empty-state"><span class="inline-spinner"></span>Memuat daftar item terbaru...</div>';
+        } else {
+          container.innerHTML = '<div class="empty-state">Daftar item kosong pada sheet APD &amp; Tools.</div>';
+        }
         return;
       }
 
+      const restored = savedMap || {};
       let html = '';
       list.forEach(function (item, idx) {
         const checkId = prefix + '_chk_' + idx;
@@ -2412,11 +2521,14 @@
         const cardId = prefix + '_card_' + idx;
         const isGlove = isGloveItem(item.deskripsi, item.code);
         const unitLabel = isGlove ? 'PASANG' : 'PCS';
+        const keyUpper = String(item.deskripsi || '').trim().toUpperCase();
+        const isChecked = restored[keyUpper] !== undefined;
+        const qtyVal = isChecked ? restored[keyUpper] : 1;
 
         html +=
-          '<div class="item-card" id="' + cardId + '">' +
+          '<div class="item-card' + (isChecked ? ' selected' : '') + '" id="' + cardId + '">' +
             '<label class="item-left" for="' + checkId + '">' +
-              '<input type="checkbox" class="item-check" id="' + checkId + '" data-prefix="' + prefix + '" data-idx="' + idx + '" onchange="toggleItemSelection(\'' + prefix + '\',' + idx + ')">' +
+              '<input type="checkbox" class="item-check" id="' + checkId + '" data-prefix="' + prefix + '" data-idx="' + idx + '"' + (isChecked ? ' checked' : '') + ' onchange="toggleItemSelection(\'' + prefix + '\',' + idx + ')">' +
               '<div class="item-info">' +
                 '<div class="item-name">' + escapeHtml(item.deskripsi) + '</div>' +
               '</div>' +
@@ -2424,7 +2536,7 @@
             '<div class="qty-col">' +
               '<div class="qty-stepper">' +
                 '<button type="button" class="qty-btn" onclick="stepItemQty(\'' + prefix + '\',' + idx + ',-1)">-</button>' +
-                '<input type="number" min="1" max="999" value="1" class="qty-input" id="' + qtyId + '" onchange="onQtyManualChange(\'' + prefix + '\',' + idx + ')">' +
+                '<input type="number" min="1" max="999" value="' + qtyVal + '" class="qty-input" id="' + qtyId + '" onchange="onQtyManualChange(\'' + prefix + '\',' + idx + ')">' +
                 '<button type="button" class="qty-btn" onclick="stepItemQty(\'' + prefix + '\',' + idx + ',1)">+</button>' +
               '</div>' +
               '<span class="qty-unit-caption ' + (isGlove ? 'pasang' : '') + '">' + unitLabel + '</span>' +
@@ -2901,7 +3013,7 @@
     }
 
     /* =====================================================================
-     * MODULE: CEK HISTORY PENGAMBILAN (ROLE-SCOPED + CACHE)
+     * MODULE: CEK HISTORY PENGAMBILAN (INLINE LOADING + CACHE)
      * ===================================================================== */
     function loadHistoryModule(forceRefresh) {
       const userRole = currentUser ? String(currentUser.rules || 'USER').toUpperCase().replace(/\s+/g, ' ') : 'USER';
@@ -2920,13 +3032,16 @@
         return;
       }
 
-      showLoading(
-        'Memuat Data History...',
-        canViewAllHistory ? 'Mengambil daftar karyawan & riwayat pengambilan' : 'Mengambil riwayat pengambilan Anda'
-      );
+      const area = document.getElementById('historyResultArea');
+      if (area) {
+        area.innerHTML =
+          '<div class="empty-state"><span class="inline-spinner"></span>' +
+            (canViewAllHistory ? 'Memuat daftar karyawan &amp; riwayat pengambilan...' : 'Memuat riwayat pengambilan Anda...') +
+          '</div>';
+      }
+
       google.script.run
         .withSuccessHandler(function (res) {
-          Swal.close();
           if (res && res.success) {
             historyCache = {
               loaded: true,
@@ -2936,12 +3051,16 @@
             saveDataCacheToStorage();
             if (selectedHistoryEmployee) {
               renderSelectedEmployeeHistory();
+            } else if (area) {
+              area.innerHTML = '<div class="empty-state">Silakan pilih nama karyawan di atas untuk menampilkan resume pengambilan terakhir per APD / Tool.</div>';
             }
           } else {
+            if (area) area.innerHTML = '<div class="empty-state">Gagal memuat data history.</div>';
             Swal.fire({ icon: 'error', title: 'Gagal Memuat History', text: (res && res.message) || 'Terjadi kesalahan.' });
           }
         })
         .withFailureHandler(function (err) {
+          if (area) area.innerHTML = '<div class="empty-state">Gagal terhubung ke server. Silakan klik Muat Ulang.</div>';
           Swal.fire({ icon: 'error', title: 'Kesalahan Server', text: err.message || 'Gagal mengambil data history.' });
         })
         .getHistoryData(currentAuth);
@@ -3207,7 +3326,7 @@
         return;
       }
 
-      document.getElementById('adminTableContainer').innerHTML = '<div class="empty-state">Memuat data dari spreadsheet...</div>';
+      document.getElementById('adminTableContainer').innerHTML = '<div class="empty-state"><span class="inline-spinner"></span>Memuat data dari spreadsheet...</div>';
       document.getElementById('adminPagination').classList.add('hidden');
 
       google.script.run
@@ -3271,7 +3390,7 @@
         return;
       }
 
-      dashEl.innerHTML = '<div class="empty-state">Memuat data grafik Dashboard dari Form Responses...</div>';
+      dashEl.innerHTML = '<div class="empty-state"><span class="inline-spinner"></span>Memuat data grafik Dashboard dari Form Responses...</div>';
 
       google.script.run
         .withSuccessHandler(function (res) {
@@ -4664,7 +4783,7 @@
         .withSuccessHandler(function (res) {
           if (res && res.success && res.master) {
             masterData = res.master;
-            renderMasterFormControls();
+            renderMasterFormControls(true);
             if (currentUser && currentAuth) {
               saveSsoSnapshot(currentUser, currentAuth, masterData);
             }
